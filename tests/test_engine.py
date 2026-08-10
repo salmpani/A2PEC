@@ -12,7 +12,7 @@ from a2pec.integrations import normalize_webhook
 from a2pec.oscal import case_from_oscal, oscal_assessment_results
 from a2pec.repository import CaseRepository
 from a2pec.reports import ReportOptions, events_csv, html_report, integrity_manifest, pdf_report, sacm_exchange_xml
-from a2pec.sample_case import load_uav_case
+from a2pec.sample_case import example_case_names, load_example_case, load_uav_case, starter_case_from_template, template_case_names
 from a2pec.schema import AssuranceCase, ProofEvent
 
 
@@ -162,6 +162,24 @@ class TemporalEngineTests(unittest.TestCase):
 
         self.assertTrue(data.startswith(b"%PDF"))
         self.assertGreater(len(data), 3000)
+
+    def test_example_library_and_domain_templates_evaluate(self) -> None:
+        self.assertIn("Cloud platform security", example_case_names())
+        self.assertEqual(template_case_names(), example_case_names())
+        for name in example_case_names():
+            case = load_example_case(name)
+            evaluation = evaluate_case(case)
+            health = assess_case_health(case, evaluation)
+
+            self.assertGreater(len(case.claims), 0, name)
+            self.assertGreater(len(case.events), 0, name)
+            self.assertTrue(evaluation.top_snapshots, name)
+            self.assertIn("A<sup>2</sup>PEC", html_report(case, evaluation, health))
+        for name in template_case_names():
+            case = starter_case_from_template(name)
+
+            self.assertGreater(len(case.claims), 0, name)
+            self.assertTrue(all(event.kind == "Support" for event in case.events), name)
 
 
 if __name__ == "__main__":

@@ -165,18 +165,31 @@ def html_report(case: AssuranceCase, evaluation: Evaluation, health: HealthRepor
         f"<tr><td>{html.escape(item.id)}</td><td>{html.escape(item.target_id)}</td><td>{html.escape(item.decision)}</td><td>{html.escape(item.reviewer)}</td><td>{html.escape(item.comment or '-')}</td></tr>"
         for item in case.reviews
     ) or "<tr><td colspan='5'>No review decisions recorded.</td></tr>"
+    timeline = "".join(
+        f"<tr><td>{html.escape(stage.time)}</td><td>{html.escape(stage.label)}</td><td>{html.escape(evaluation.top_snapshots[index]['status'].title())}</td><td>{html.escape(evaluation.top_snapshots[index]['predicate'])}</td><td>{evaluation.top_snapshots[index]['active']} active / {evaluation.top_snapshots[index]['clipped']} clipped / {evaluation.top_snapshots[index]['undecided']} undecided</td></tr>"
+        for index, stage in enumerate(evaluation.stages)
+    ) or "<tr><td colspan='5'>No temporal stages recorded.</td></tr>"
+    event_lookup = {event.id: event for event in case.events}
+    open_defeaters = "".join(
+        f"<tr><td>{html.escape(claim_id)}</td><td>{html.escape(event_id)}</td><td>{html.escape(event_lookup[event_id].kind if event_id in event_lookup else 'Attack')}</td><td>{html.escape(event_lookup[event_id].local_claim if event_id in event_lookup else '-')}</td></tr>"
+        for claim_id, event_ids in evaluation.unresolved_attacks.items()
+        for event_id in event_ids
+    ) or "<tr><td colspan='4'>No unresolved defeaters.</td></tr>"
     svg = argument_graph_svg(case, evaluation)
     return f"""<!doctype html><html><head><meta charset="utf-8"><title>{html.escape(case.title)}</title>
-<style>body{{font:14px Arial,sans-serif;color:#17233b;max-width:1200px;margin:36px auto;padding:0 24px}}h1,h2{{color:#101c4f}}
-.hero{{padding:24px;background:#101c4f;color:white;border-radius:14px}}.hero h1{{color:white;margin:0 0 8px}}
-.metrics{{display:flex;gap:12px;margin:16px 0}}.metric{{padding:12px 16px;border:1px solid #dbe4ef;border-radius:10px;min-width:150px}}
+<style>body{{font:15px Arial,sans-serif;color:#17233b;max-width:1220px;margin:36px auto;padding:0 24px;line-height:1.55;background:#f6f8fc}}h1,h2{{color:#101c4f}}h2{{margin-top:30px}}
+.hero{{padding:30px;background:linear-gradient(125deg,#101c4f,#173b8f 68%,#0f766e);color:white;border-radius:18px;box-shadow:0 18px 38px rgba(16,28,79,.18)}}.hero h1{{color:white;margin:4px 0 8px;font-size:34px}}.hero p{{max-width:900px;color:#dbeafe}}
+.metrics{{display:flex;gap:12px;margin:18px 0;flex-wrap:wrap}}.metric{{padding:14px 18px;border:1px solid #dbe4ef;border-radius:12px;min-width:160px;background:white;box-shadow:0 4px 14px rgba(15,23,42,.05)}}.metric b{{display:block;color:#64748b;font-size:12px;text-transform:uppercase;letter-spacing:.04em}}.metric span{{display:block;font-size:24px;font-weight:700;margin-top:5px}}
 table{{border-collapse:collapse;width:100%;margin:10px 0 24px}}th,td{{border:1px solid #dbe4ef;padding:8px;text-align:left;vertical-align:top}}th{{background:#eff6ff}}
-.graph{{overflow:auto;border:1px solid #dbe4ef;border-radius:12px}}.graph svg{{min-width:1000px;width:100%;height:auto}}
+.graph{{overflow:auto;border:1px solid #dbe4ef;border-radius:12px;background:white}}.graph svg{{min-width:1000px;width:100%;height:auto}}
 footer{{margin-top:30px;color:#64748b;font-size:12px}}</style></head><body>
 <section class="hero"><div>A<sup>2</sup>PEC ASSURANCE REPORT</div><h1>{html.escape(case.title)}</h1><p>{html.escape(case.top_claim)}</p></section>
-<div class="metrics"><div class="metric"><b>Current state</b><br>{html.escape(final_top['status'].title())} · {html.escape(final_top['predicate'])}</div>
-<div class="metric"><b>Health score</b><br>{health.score}/100</div><div class="metric"><b>Proof-events</b><br>{len(case.events)}</div>
-<div class="metric"><b>Evidence artifacts</b><br>{len(case.evidence)}</div></div>
+<div class="metrics"><div class="metric"><b>Current state</b><span>{html.escape(final_top['status'].title())}</span>{html.escape(final_top['predicate'])}</div>
+<div class="metric"><b>Health score</b><span>{health.score}/100</span></div><div class="metric"><b>Proof-events</b><span>{len(case.events)}</span></div>
+<div class="metric"><b>Evidence artifacts</b><span>{len(case.evidence)}</span></div><div class="metric"><b>Open defeaters</b><span>{sum(len(items) for items in evaluation.unresolved_attacks.values())}</span></div></div>
+<h2>Executive summary</h2><p>{html.escape(case.description or 'No case description provided.')}</p>
+<h2>Temporal assurance summary</h2><table><tr><th>Time</th><th>Stage</th><th>Top state</th><th>Predicate</th><th>Critical fluent mix</th></tr>{timeline}</table>
+<h2>Unresolved defeaters</h2><table><tr><th>Claim</th><th>Event</th><th>Type</th><th>Local claim</th></tr>{open_defeaters}</table>
 <h2>Argument graph</h2><div class="graph">{svg}</div>
 <h2>Claims and fluents</h2><table><tr><th>ID</th><th>Claim</th><th>Fluent</th><th>Critical</th></tr>{claims}</table>
 <h2>Proof-event ledger</h2><table><tr><th>ID</th><th>Time</th><th>Type</th><th>Target</th><th>Actor</th><th>Resolves</th></tr>{events}</table>
@@ -253,6 +266,43 @@ def pdf_report(
         ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
     ]))
     story.append(summary)
+    story.extend([
+        Spacer(1, 10),
+        Paragraph("Executive summary", styles["Heading2"]),
+        Paragraph(html.escape(case.description or "No case description provided."), styles["BodyText"]),
+        Spacer(1, 8),
+        Paragraph("Temporal assurance summary", styles["Heading2"]),
+    ])
+    stage_rows = [["Time", "Stage", "Top state", "Predicate", "Critical fluents"]] + [
+        [
+            stage.time,
+            Paragraph(html.escape(stage.label), styles["SmallBody"]),
+            evaluation.top_snapshots[index]["status"].title(),
+            evaluation.top_snapshots[index]["predicate"],
+            f"{evaluation.top_snapshots[index]['active']} active / {evaluation.top_snapshots[index]['clipped']} clipped / {evaluation.top_snapshots[index]['undecided']} undecided",
+        ]
+        for index, stage in enumerate(evaluation.stages)
+    ]
+    stage_table = Table(stage_rows, repeatRows=1, colWidths=[16 * mm, 58 * mm, 26 * mm, 28 * mm, 44 * mm])
+    stage_table.setStyle(_pdf_table_style(colors, accent))
+    story.extend([stage_table, Spacer(1, 12)])
+    story.append(Paragraph("Open defeaters", styles["Heading2"]))
+    event_lookup = {event.id: event for event in case.events}
+    defeater_rows = [["Claim", "Event", "Type", "Local claim"]] + [
+        [
+            claim_id,
+            event_id,
+            event_lookup[event_id].kind if event_id in event_lookup else "Attack",
+            Paragraph(html.escape(event_lookup[event_id].local_claim if event_id in event_lookup else "-"), styles["SmallBody"]),
+        ]
+        for claim_id, event_ids in evaluation.unresolved_attacks.items()
+        for event_id in event_ids
+    ]
+    if len(defeater_rows) == 1:
+        defeater_rows.append(["-", "-", "None", "No unresolved defeaters."])
+    defeater_table = Table(defeater_rows, repeatRows=1, colWidths=[20 * mm, 22 * mm, 28 * mm, 102 * mm])
+    defeater_table.setStyle(_pdf_table_style(colors, accent))
+    story.extend([defeater_table, Spacer(1, 14)])
     if options.include_health and not health.issues:
         story.extend([
             Spacer(1, 8),

@@ -22,7 +22,15 @@ cryptography scanner.
   **Undecided**;
 - retains the temporal predicates `Initiates`, `ActiveAt`, `Clipped`,
   `Terminates`, and `ReValidated`;
+- provides a guided New Case Wizard for complete examples, starter templates,
+  or blank assurance cases;
+- uses the same domain library for starter templates and complete examples;
+- includes importable examples for UAV detect-and-avoid, cloud platform
+  security, IoT medical device security, satellite communications, and AI
+  model monitoring/drift;
 - renders an animated presentation-oriented assurance timeline;
+- explains why a selected claim is Active, Clipped, or Undecided at a selected
+  temporal stage;
 - maintains an evidence registry with hashes, owners, lifecycle dates, and claim links;
 - keeps defeaters open until mitigation explicitly resolves them;
 - stores immutable case versions in SQLite;
@@ -34,11 +42,14 @@ cryptography scanner.
 - imports and exports OSCAL Assessment Results;
 - ingests GitHub, GitLab, SIEM, MLflow, and generic webhook signals; and
 - exports JSON, SACM-profile XML, OSCAL JSON, CSV, SVG, standalone HTML, and
-  configurable PDF reports.
+  polished configurable PDF reports.
 
-The bundled UAV example reproduces the five-stage storyline from the paper:
-initial validation, a cyber-AI anomaly, assurance review, mitigation and
-revalidation, and continuous monitoring.
+The bundled example library demonstrates several assurance situations:
+UAV detect-and-avoid, cloud platform security, IoT medical device security,
+satellite communications, and AI model monitoring/drift. The UAV example
+reproduces the five-stage storyline from the paper: initial validation, a
+cyber-AI anomaly, assurance review, mitigation and revalidation, and continuous
+monitoring.
 
 ## Project structure
 
@@ -75,6 +86,26 @@ python -m streamlit run app.py --server.port 8502
 ```
 
 Then open `http://localhost:8502`.
+
+## Deploy to GitHub and Streamlit
+
+Use this folder as the GitHub repository root:
+
+```text
+C:\Users\salmp\improved_apec_ps_pqc_prototype\a2pec-assurance-studio
+```
+
+Commit the deployable files:
+
+```powershell
+git add app.py api.py README.md requirements.txt .gitignore .streamlit/config.toml a2pec tests
+git commit -m "Initial A2PEC Assurance Studio app"
+git remote add origin https://github.com/YOUR_USERNAME/a2pec-assurance-studio.git
+git push -u origin main
+```
+
+On Streamlit Community Cloud, select the GitHub repository, branch `main`, and
+set the main file path to `app.py`.
 
 ## Run the optional REST and webhook API
 
