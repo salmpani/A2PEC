@@ -77,64 +77,6 @@ a2pec-assurance-studio/
 `-- .streamlit/config.toml
 ```
 
-## Run locally
-
-```powershell
-cd a2pec-assurance-studio
-python -m pip install -r requirements.txt
-python -m streamlit run app.py --server.port 8502
-```
-
-Then open `http://localhost:8502`.
-
-## Deploy to GitHub and Streamlit
-
-Use this folder as the GitHub repository root:
-
-```text
-C:\Users\salmp\improved_apec_ps_pqc_prototype\a2pec-assurance-studio
-```
-
-Commit the deployable files:
-
-```powershell
-git add app.py api.py README.md requirements.txt .gitignore .streamlit/config.toml a2pec tests
-git commit -m "Initial A2PEC Assurance Studio app"
-git remote add origin https://github.com/YOUR_USERNAME/a2pec-assurance-studio.git
-git push -u origin main
-```
-
-On Streamlit Community Cloud, select the GitHub repository, branch `main`, and
-set the main file path to `app.py`.
-
-## Run the optional REST and webhook API
-
-Set a bearer token in non-demo environments:
-
-```powershell
-$env:A2PEC_API_TOKEN="replace-with-a-secret"
-python -m uvicorn api:app --host 127.0.0.1 --port 8503
-```
-
-Interactive API documentation is available at `http://localhost:8503/docs`.
-
-Endpoints:
-
-```text
-GET  /health
-GET  /cases
-POST /cases
-GET  /cases/{case_id}
-POST /cases/{case_id}/events
-POST /webhooks/{source}/{case_id}?target_claim=C1&time=t6
-```
-
-## Test
-
-```powershell
-python -m unittest discover -s tests -v
-```
-
 ## Evaluation rules
 
 | Proof-event | Argument target | Fluent effect | Visible state |
